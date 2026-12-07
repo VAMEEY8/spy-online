@@ -23,7 +23,7 @@ const active = r => [...r.players.values()].filter(p => p.ws);
 const newCode = () => { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join(''); while (rooms.has(c)); return c; };
 
 function state(r, me) {
-  return { t: 'state', code: r.code, you: me, host: r.host, phase: r.phase, minutes: r.minutes, spies: r.spies, hint: r.hint, lost: !!r.lost, game: r.game, g: r.phase === 'g' && r.g ? G[r.game].view(r, r.players.get(me)) : null,
+  return { t: 'state', code: r.code, you: me, host: r.host, phase: r.phase, cfg: CFG[r.game].map(([k, l, , lo, hi, st, u]) => ({ k, l, lo, hi, st, u, v: cv(r, k) })), spies: r.spies, hint: r.hint, lost: !!r.lost, game: r.game, g: r.phase === 'g' && r.g ? G[r.game].view(r, r.players.get(me)) : null,
     count: r.items.length, custom: !!r.custom, src: r.src || '', photos: r.items.filter(x => x.img).length, now: Date.now(), endAt: r.endAt || 0, result: r.result || null,
     caught: r.phase === 'guess' ? r.caught : null,
     players: [...r.players.values()].map(p => ({ id: p.id, nick: p.nick, ava: p.ava, score: p.score, on: !!p.ws, voice: p.voice, voted: p.id in r.votes, ready: !!p.ready })) };
@@ -34,7 +34,7 @@ function join(ws, m) {
   let r = m.room && rooms.get(clean(m.room, 4).toUpperCase()), created = false;
   if (m.room && !r) return send(ws, { t: 'err', m: 'Рум табылмады' });
   if (!r) {
-    r = { code: newCode(), host: null, players: new Map(), items: [], minutes: 5, spies: 1, hint: false, lost: false, game: 'spy', pw: clean(m.pw, 20), phase: 'lobby', votes: {} };
+    r = { code: newCode(), host: null, players: new Map(), items: [], minutes: 5, spies: 1, hint: false, lost: false, game: 'spy', cfg: {}, creator: null, pw: clean(m.pw, 20), phase: 'lobby', votes: {} };
     rooms.set(r.code, r); created = true;
   }
   clearTimeout(r.del);
@@ -42,7 +42,7 @@ function join(ws, m) {
   if (r.pw && !p && clean(m.pw, 20) !== r.pw) return send(ws, { t: 'err', m: 'Құпиясөз қате' });
   const cid = clean(m.cid, 40);
   if (!p && cid) p = [...r.players.values()].find(x => x.cid === cid);  // бір құрылғы екі рет кірмейді
-  if (p) { p.ws = ws; clearTimeout(p.rm); }
+  if (p) { p.ws = ws; clearTimeout(p.rm); clearTimeout(p.hm); }
   else {
     if (r.players.size >= 12) return send(ws, { t: 'err', m: 'Рум толы' });
     if (r.phase !== 'lobby') return send(ws, { t: 'err', m: 'Ойын басталып кетті' });
@@ -50,7 +50,8 @@ function join(ws, m) {
     p = { id: Math.random().toString(36).slice(2, 10), nick: clean(m.nick, 14) || 'Ойыншы', ava: ava.length > 9000 ? '🙂' : ava, score: 0, ws, voice: false, ready: false, cid };
     r.players.set(p.id, p);
   }
-  if (!r.host || !r.players.has(r.host)) r.host = p.id;
+  if (!r.creator || !r.players.has(r.creator)) r.creator = r.host && r.players.has(r.host) ? r.host : p.id;
+  if (!r.host || !r.players.has(r.host) || p.id === r.creator) r.host = p.id;  // хост оралса, рөлі қайтады
   ws.pid = p.id; ws.room = r.code;
   send(ws, { t: 'joined', id: p.id, code: r.code, created });
   if (p.card) send(ws, p.card);
@@ -67,19 +68,22 @@ function idle(r) {
 }
 // Байланыс үзілсе, ойыншы бірден өшірілмейді: 20 сек ішінде қайта кіре алады (файл таңдау, қолданба ауысу)
 function leave(r, p, force) {
-  if (force) { r.players.delete(p.id); fixHost(r); }
-  else p.rm = setTimeout(() => {
-    if (p.ws || r.players.get(p.id) !== p) return;
-    if (r.phase === 'lobby') r.players.delete(p.id);
-    fixHost(r); push(r); idle(r);
-  }, 20000);
+  if (force) { r.players.delete(p.id); if (r.creator === p.id) r.creator = null; fixHost(r); if (!r.creator) r.creator = r.host; }
+  else {
+    p.rm = setTimeout(() => {  // хосттан басқа ойыншы лоббиде 20 сек үзілсе, өшіріледі
+      if (p.ws || r.players.get(p.id) !== p) return;
+      if (r.phase === 'lobby' && p.id !== r.creator) r.players.delete(p.id);
+      push(r); idle(r);
+    }, 20000);
+    if (r.host === p.id) p.hm = setTimeout(() => { if (!p.ws && r.host === p.id) { fixHost(r); push(r); } }, 60000);  // хост 1 минут жоқ болса ғана уақытша ауысады
+  }
   push(r); idle(r);
 }
 
-function start(r) {
+function start(r, force) {
   const ps = [...r.players.values()].filter(p => p.ws);
-  if (ps.length < 3) return;
-  if (!ps.every(p => p.ready || p.id === r.host)) return send(r.players.get(r.host).ws, { t: 'msg', m: 'Барлығы дайын емес' });
+  if (ps.length < 3) return send(r.players.get(r.host).ws, { t: 'msg', m: 'Кемінде 3 ойыншы керек' });
+  if (!force && !ps.every(p => p.ready || p.id === r.host)) return send(r.players.get(r.host).ws, { t: 'msg', m: 'Барлығы дайын емес' });
   const pool = r.items.length ? r.items : DEF, e = pool[rnd(pool.length)];
   const k = Math.max(1, Math.min(r.spies, Math.floor((ps.length - 1) / 2)));
   const order = shuffle(ps.map(p => p.id));
@@ -97,8 +101,8 @@ function start(r) {
     send(p.ws, p.card);
   });
   r.players.forEach(p => p.ready = false);
-  r.votes = {}; r.caught = null; r.result = null; r.phase = 'play'; r.endAt = Date.now() + r.minutes * 6e4;
-  clearTimeout(r.timer); r.timer = setTimeout(() => r.phase === 'play' && toVote(r), r.minutes * 6e4);
+  r.votes = {}; r.caught = null; r.result = null; r.phase = 'play'; const ms = cv(r, 'min') * 6e4; r.endAt = Date.now() + ms;
+  clearTimeout(r.timer); r.timer = setTimeout(() => r.phase === 'play' && toVote(r), ms);
   push(r);
 }
 function toVote(r) { clearTimeout(r.timer); r.phase = 'vote'; r.votes = {}; r.endAt = 0; push(r); }
@@ -116,7 +120,20 @@ function finish(r, win, why) {
 }
 
 // ===================== қосымша ойындар =====================
-const GAMES = ['spy', 'mafia', 'who', 'code', 'draw', 'truth'];
+const GAMES = ['spy', 'mafia', 'who', 'code', 'draw', 'truth', 'dare', 'most'];
+// Әр ойынның баптаулары: [кілт, атауы, әдепкі, мин, макс, қадам, өлшем]
+const CFG = {
+  spy: [['min', 'Ойын уақыты', 5, 1, 60, 1, 'мин']],
+  who: [['min', 'Ойын уақыты', 10, 1, 60, 1, 'мин']],
+  draw: [['sec', 'Раунд уақыты', 80, 20, 240, 10, 'с'], ['laps', 'Айналым саны', 1, 1, 3, 1, '']],
+  mafia: [['night', 'Түн', 75, 20, 240, 5, 'с'], ['day', 'Талқылау', 180, 20, 900, 10, 'с'], ['vote', 'Дауыс беру', 60, 10, 300, 5, 'с']],
+  code: [['sec', 'Кезек уақыты (0 = өшірулі)', 0, 0, 300, 15, 'с']],
+  truth: [['laps', 'Айналым саны', 1, 1, 3, 1, '']],
+  dare: [['sec', 'Тапсырма уақыты (0 = өшірулі)', 60, 0, 300, 15, 'с'], ['laps', 'Айналым саны', 2, 1, 5, 1, '']],
+  most: [['sec', 'Дауыс беру уақыты (0 = өшірулі)', 30, 0, 120, 5, 'с'], ['rounds', 'Сұрақ саны', 10, 3, 30, 1, '']],
+};
+const cv = (r, k) => { const d = CFG[r.game].find(x => x[0] === k), v = (r.cfg[r.game] || {})[k]; return v === undefined ? d[2] : v; };
+const laps = r => { const ids = shuffle(active(r).map(p => p.id)); return Array.from({ length: cv(r, 'laps') }, () => ids).flat(); };
 const EXTRA = 'Домбыра,Киіз үй,Бәйге,Шай,Қымыз,Бауырсақ,Алматы,Астана,Ұшақ,Телефон,Қарындаш,Тоңазытқыш,Футбол,Мектеп,Кітап,Дәрігер,Мұғалім,Көпір,Өзен,Ай,Күн,Жұлдыз,Қар,Жаңбыр,Ат,Түйе,Қасқыр,Бүркіт,Балық,Орман,Шатыр,Сағат,Айна,Кілем,Шәйнек,Құлып,Қолшатыр,Велосипед,Пойыз,Кеме,Ракета,Банк,Базар,Цирк,Театр,Аурухана,Тау,Көл,Жол,Қала'.split(',');
 const CHARS = 'Абай,Алдар Көсе,Қорқыт ата,Шыңғыс хан,Әл-Фараби,Мұхтар Әуезов,Месси,Роналду,Супермен,Бэтмен,Золушка,Шрек,Микки Маус,Гарри Поттер,Наполеон,Эйнштейн,Ньютон,Колумб,Гагарин,Моцарт,Леонардо да Винчи,Пушкин,Шекспир,Тарзан,Робин Гуд,Спанч Боб,Пикачу,Марио,Человек-паук,Железный человек'.split(',');
 const RN = { mafia: 'Мафия', doc: 'Дәрігер', com: 'Комиссар', civ: 'Тұрғын' };
@@ -137,7 +154,7 @@ G.mafia = {
     r.g = { role, alive: ps.slice(), day: 0, ph: 'night', acts: {}, votes: {}, checks: [], log: ['Ойын басталды. Түн түсті.'], over: null };
     G.mafia.night(r);
   },
-  night(r) { const g = r.g; g.ph = 'night'; g.day++; g.acts = {}; tm(r, 75, () => { G.mafia.dawn(r); push(r); }); },
+  night(r) { const g = r.g; g.ph = 'night'; g.day++; g.acts = {}; tm(r, cv(r, 'night'), () => { G.mafia.dawn(r); push(r); }); },
   dawn(r) {
     const g = r.g, ent = Object.entries(g.acts), by = k => ent.filter(([id]) => g.role[id] === k).map(([, t]) => t);
     const picks = by('mafia'), cnt = t => picks.filter(x => x === t).length;
@@ -145,9 +162,9 @@ G.mafia = {
     if (chk) g.checks.push({ target: chk[1], mafia: g.role[chk[1]] === 'mafia' });
     if (victim && victim !== saved) { g.alive = g.alive.filter(x => x !== victim); g.log.push(`${g.day}-түн: ${nick(r, victim)} өлтірілді`); }
     else g.log.push(`${g.day}-түн: ешкім өлген жоқ`);
-    if (!G.mafia.win(r)) { g.ph = 'day'; tm(r, 180, () => { G.mafia.toVote(r); push(r); }); }
+    if (!G.mafia.win(r)) { g.ph = 'day'; tm(r, cv(r, 'day'), () => { G.mafia.toVote(r); push(r); }); }
   },
-  toVote(r) { r.g.ph = 'vote'; r.g.votes = {}; tm(r, 60, () => { G.mafia.tally(r); push(r); }); },
+  toVote(r) { r.g.ph = 'vote'; r.g.votes = {}; tm(r, cv(r, 'vote'), () => { G.mafia.tally(r); push(r); }); },
   tally(r) {
     const g = r.g, c = {}; Object.values(g.votes).forEach(t => c[t] = (c[t] || 0) + 1);
     const mx = Math.max(0, ...Object.values(c)), top = Object.keys(c).filter(t => c[t] === mx);
@@ -187,7 +204,7 @@ G.who = {
     const own = [...new Set(r.items.map(x => x.place))], ids = active(r).map(p => p.id), src = r.custom ? (own.length >= ids.length ? shuffle(own) : pool(r)) : shuffle(CHARS), word = {};
     ids.forEach((id, i) => word[id] = src[i % src.length]);
     r.g = { word, ids, found: [], over: null };
-    tm(r, 600, () => { over(r, { done: 1 }); push(r); });
+    tm(r, cv(r, 'min') * 60, () => { over(r, { done: 1 }); push(r); });
   },
   act(r, me, m) {
     const g = r.g, w = g.word[me.id];
@@ -212,9 +229,10 @@ G.code = {
     const ps = shuffle(active(r).map(p => p.id)), team = {}; ps.forEach((id, i) => team[id] = i % 2 ? 'blue' : 'red');
     const first = rnd(2) ? 'red' : 'blue', other = first === 'red' ? 'blue' : 'red';
     r.g = { team, caps: { red: ps.find(id => team[id] === 'red'), blue: ps.find(id => team[id] === 'blue') }, words: pool(r).slice(0, 25),
-      key: shuffle([...Array(9).fill(first), ...Array(8).fill(other), ...Array(7).fill('n'), 'x']), shown: Array(25).fill(false), turn: first, clue: null, left: 0, over: null };
+      key: shuffle([...Array(9).fill(first), ...Array(8).fill(other), ...Array(7).fill('n'), 'x']), shown: Array(25).fill(false), turn: first, clue: null, left: 0, over: null }; G.code.tmr(r);
   },
-  swap(g) { g.turn = g.turn === 'red' ? 'blue' : 'red'; g.clue = null; g.left = 0; },
+  swap(r) { const g = r.g; g.turn = g.turn === 'red' ? 'blue' : 'red'; g.clue = null; g.left = 0; G.code.tmr(r); },
+  tmr(r) { const s = cv(r, 'sec'); if (s) tm(r, s, () => { if (!r.g.over) { G.code.swap(r); push(r); } }); else { clearTimeout(r.timer); r.g.endAt = 0; } },
   end(r, win) { over(r, { win }); pts(r, Object.keys(r.g.team).filter(id => r.g.team[id] === win), 3); },
   rem(g, c) { return g.key.filter((k, i) => k === c && !g.shown[i]).length; },
   act(r, me, m) {
@@ -229,24 +247,24 @@ G.code = {
       if (!G.code.rem(g, 'red')) return G.code.end(r, 'red');
       if (!G.code.rem(g, 'blue')) return G.code.end(r, 'blue');
       if (c === t && --g.left > 0) return;
-      G.code.swap(g);
-    } else if (m.a === 'end' && !cap && g.clue) G.code.swap(g); else return false;
+      G.code.swap(r);
+    } else if (m.a === 'end' && !cap && g.clue) G.code.swap(r); else return false;
   },
   view(r, me) {
     const g = r.g, t = g.team[me.id], cap = g.caps[t] === me.id, show = cap || g.over;
     return { cells: g.words.map((w, i) => ({ w, s: g.shown[i], c: g.shown[i] || show ? g.key[i] : null })), team: g.team, caps: g.caps, turn: g.turn, clue: g.clue, left: g.left,
-      mine: t, cap, rem: { red: G.code.rem(g, 'red'), blue: G.code.rem(g, 'blue') }, over: g.over };
+      endAt: g.endAt, mine: t, cap, rem: { red: G.code.rem(g, 'red'), blue: G.code.rem(g, 'blue') }, over: g.over };
   },
 };
 
 G.draw = {
-  min: 3,
-  start(r) { r.g = { order: shuffle(active(r).map(p => p.id)), i: -1, strokes: [], got: [], reveal: false, over: null, words: pool(r) }; G.draw.next(r); },
+  min: 2,
+  start(r) { r.g = { order: laps(r), i: -1, strokes: [], got: [], reveal: false, over: null, words: pool(r) }; G.draw.next(r); },
   next(r) {
     const g = r.g; g.i++;
     if (g.i >= g.order.length) return over(r, { done: 1 });
     g.drawer = g.order[g.i]; g.word = g.words[g.i % g.words.length]; g.strokes = []; g.got = []; g.reveal = false;
-    broadcast(r, { t: 'clear' }); tm(r, 80, () => { G.draw.endRound(r); push(r); });
+    broadcast(r, { t: 'clear' }); tm(r, cv(r, 'sec'), () => { G.draw.endRound(r); push(r); });
   },
   endRound(r) {
     const g = r.g; if (g.reveal || g.over) return;
@@ -258,7 +276,7 @@ G.draw = {
     if (g.over || g.reveal || me.id === g.drawer || g.got.includes(me.id) || !hit(text, g.word)) return false;
     g.got.push(me.id); pts(r, [me.id], 2); pts(r, [g.drawer], 1);
     broadcast(r, { t: 'chat', from: me.id, nick: me.nick, text: '✓ тапты!' });
-    if (active(r).filter(p => p.id !== g.drawer).every(p => g.got.includes(p.id))) G.draw.endRound(r);
+    G.draw.endRound(r);  // сөз табылса, раунд бірден аяқталады (таймер тоқтайды)
     push(r); return true;
   },
   act(r, me, m) {
@@ -280,8 +298,8 @@ G.draw = {
 };
 
 G.truth = {
-  min: 3,
-  start(r) { r.g = { order: shuffle(active(r).map(p => p.id)), i: 0, ph: 'write', st: null, lie: 0, votes: {}, over: null }; },
+  min: 2,
+  start(r) { r.g = { order: laps(r), i: 0, ph: 'write', st: null, lie: 0, votes: {}, over: null }; },
   reveal(r) {
     const g = r.g, v = Object.entries(g.votes); g.ph = 'reveal';
     pts(r, v.filter(([, i]) => i === g.lie).map(([id]) => id), 1); pts(r, [g.order[g.i]], v.filter(([, i]) => i !== g.lie).length);
@@ -309,10 +327,60 @@ G.truth = {
   },
 };
 
-function startG(r) {
+// ===================== жаңа ойындар: Батыл шыншыл, Кім ...? =====================
+const TRUTHS = ['Соңғы рет қашан жыладың және неге?', 'Ең ұят жағдайың қандай болған?', 'Достарыңның ішінде кімге ең көп сенесің?', 'Жасырын дарыныңды айт.', 'Ең күлкілі арманың қандай?', 'Біреуге айтып қойып өкінген сөзің қандай?', 'Соңғы рет қашан өтірік айттың?', 'Ең жақсы көретін және ең жек көретін тағамың қандай?', 'Бір күн көрінбейтін болсаң, не істер едің?', 'Балалық шақтағы ең күлкілі естелігің қандай?', 'Ең көп қорқатын нәрсең не?', 'Бір миллион тапсаң, алғашқы не сатып аласың?', 'Қандай суперкүшің болғанын қалар едің?', 'Соңғы көрген түсің қандай болды?', 'Өміріңдегі ең ұятты қателігің қандай?', 'Қандай әнді жасырын тыңдайсың?', 'Бір күнге кім болғың келеді?', 'Кімге кешірім сұрағың келеді?', 'Өзіңде ең ұнамайтын мінезің қандай?', 'Телефоныңдағы ең соңғы сурет не?', 'Қай жерде тұрғың келеді?', 'Уақытпен саяхаттасаң, қайда барар едің?', 'Ең ерекше сыйлығың қандай?', 'Қай мультфильм кейіпкеріне ұқсайсың?', 'Ең ұзақ қанша уақыт ұйықтамай шыдадың?', 'Ең жақсы көретін фильміңді және неге екенін айт.'];
+const DARES = ['Бір минут бойы жануар болып дыбыс шығар.', 'Ең күлкілі бет-әлпетіңді жасап, 5 секунд ұста.', '10 рет отырып тұр.', 'Бір ән шумағын операша айт.', 'Қазақ әліпбиін кері қарай айтып көр.', 'Ойыншылардың біріне керемет мақтау айт.', '20 секунд бойы бір аяқпен тұр.', 'Ең күлкілі би қимылыңды көрсет (15 секунд).', 'Қолыңдағы затқа 10 секундта өлең шығар.', 'Бір ертегіні 30 секундта қайта айт.', 'Диктор сияқты кез келген жаңалықты оқы.', '«Аққу, қарға, ақ құба» дегенді 3 рет жылдам қайтала.', 'Шетелдік акцентпен өзіңді таныстыр.', 'Бір минут сөйлеме, тек ым-ишарамен әңгімелес.', 'Бір әнді сыбырлап айт, басқалар табады.', 'Өз есіміңді кері қарай айт.', 'Қолыңдағы затты сатуға тырыс: 20 секундта жарнама жаса.', 'Робот сияқты 15 секунд сөйле.', 'Сүйікті мультфильм кейіпкерінің дауысымен сөйле.', 'Басыңа бір зат қойып, 20 секунд тепе-теңдік сақта.', 'Жақын адамыңа қысқа жылы сөз жаз.', 'Тоқтамай 30 секунд күл.', 'Ең күлкілі selfie жасап, суретті көрсетпей сипатта.', 'Кез келген затты микрофон етіп, хит әнді айт.'];
+const MOST = ['Кім ең көп ұйықтайды?', 'Кім әрқашан кешігеді?', 'Кім ең көп күледі?', 'Кім ең жақсы тамақ жасайды?', 'Кім ең көп ақша жұмсайды?', 'Кім ең тез ашуланады?', 'Кім алғаш миллионер болады?', 'Кім ең жақсы кеңес береді?', 'Кім ең көп телефонға қарайды?', 'Кім ең ұқыпты?', 'Кім ең жақсы би билейді?', 'Кім ең батыл?', 'Кім ең көп кітап оқиды?', 'Кім алғаш ғарышқа ұшады?', 'Кім ең көп әзілдейді?', 'Кім киноға қарап ең көп жылайды?', 'Кім ең жылдам жүгіреді?', 'Кім құпияны сақтай алады?', 'Кім ең жақсы ән айтады?', 'Кім ең көп селфи түседі?', 'Кім ең ақылды?', 'Кім ең көп нәрсені ұмытады?', 'Кім ең жақсы көшбасшы болады?', 'Кім ең көп шай ішеді?', 'Кім қонақта ең көп тамақ жейді?', 'Кім ең жақсы геймер?', 'Кім ең ерте тұрады?', 'Кім ең көп ұялады?', 'Кім ең жақсы суретші?', 'Кім ең көп саяхаттайды?'];
+const bank = (r, rx, base) => { const own = r.items.filter(x => rx.test(x.game)).map(x => x.place); return own.length ? own : base; };
+
+G.dare = {
+  min: 2,
+  start(r) { r.g = { order: laps(r), i: 0, ph: 'pick', kind: null, text: '', used: [], over: null }; },
+  next(r) { const g = r.g; clearTimeout(r.timer); g.endAt = 0; g.i++; if (g.i >= g.order.length) return over(r, { done: 1 }); g.ph = 'pick'; g.kind = null; g.text = ''; },
+  act(r, me, m) {
+    const g = r.g, cur = g.order[g.i], host = r.host === me.id;
+    if (g.over) return false;
+    if (m.a === 'kind' && g.ph === 'pick' && me.id === cur && (m.k === 'truth' || m.k === 'dare')) {
+      const b = m.k === 'truth' ? bank(r, /шындық|truth/i, TRUTHS) : bank(r, /батыл|dare/i, DARES), fresh = b.filter(x => !g.used.includes(x)), src = fresh.length ? fresh : b;
+      g.text = src[rnd(src.length)]; g.used.push(g.text); g.kind = m.k; g.ph = 'task';
+      const s = cv(r, 'sec'); if (s) tm(r, s, () => { G.dare.next(r); push(r); });
+    } else if (m.a === 'done' && g.ph === 'task' && me.id === cur) { pts(r, [cur], 1); G.dare.next(r); }
+    else if (m.a === 'skip' && g.ph === 'task' && me.id === cur) G.dare.next(r);
+    else if (m.a === 'next' && host) G.dare.next(r);
+    else if (m.a === 'force' && host) over(r, { done: 1 });
+    else return false;
+  },
+  view(r, me) { const g = r.g; return { ph: g.ph, cur: g.order[g.i], kind: g.kind, text: g.text, endAt: g.endAt, round: g.i + 1, total: g.order.length, over: g.over }; },
+};
+
+G.most = {
+  min: 3,
+  start(r) { r.g = { qs: shuffle(MOST).slice(0, cv(r, 'rounds')), i: 0, ph: 'vote', votes: {}, counts: {}, win: [], over: null }; G.most.tmr(r); },
+  tmr(r) { const s = cv(r, 'sec'); if (s) tm(r, s, () => { G.most.reveal(r); push(r); }); },
+  reveal(r) {
+    const g = r.g; clearTimeout(r.timer); g.endAt = 0; g.ph = 'reveal'; g.counts = {};
+    Object.values(g.votes).forEach(t => g.counts[t] = (g.counts[t] || 0) + 1);
+    const mx = Math.max(0, ...Object.values(g.counts)); g.win = mx ? Object.keys(g.counts).filter(t => g.counts[t] === mx) : []; pts(r, g.win, 1);
+  },
+  next(r) { const g = r.g; g.i++; if (g.i >= g.qs.length) return over(r, { done: 1 }); g.ph = 'vote'; g.votes = {}; G.most.tmr(r); },
+  act(r, me, m) {
+    const g = r.g, host = r.host === me.id;
+    if (g.over) return false;
+    if (m.a === 'vote' && g.ph === 'vote' && r.players.has(m.target) && m.target !== me.id) {
+      g.votes[me.id] = m.target; if (active(r).every(p => p.id in g.votes)) G.most.reveal(r);
+    } else if (host && (m.a === 'force' || m.a === 'next')) { if (g.ph === 'vote') G.most.reveal(r); else G.most.next(r); }
+    else return false;
+  },
+  view(r, me) {
+    const g = r.g, rv = g.ph === 'reveal';
+    return { ph: g.ph, q: g.qs[g.i], round: g.i + 1, total: g.qs.length, endAt: g.endAt, voted: g.votes[me.id] || null, nVoted: Object.keys(g.votes).length, counts: rv ? g.counts : null, win: rv ? g.win : null, over: g.over };
+  },
+};
+
+function startG(r, force) {
   const gm = G[r.game], ps = active(r), hw = r.players.get(r.host).ws;
   if (ps.length < gm.min) return send(hw, { t: 'msg', m: 'Кемінде ' + gm.min + ' ойыншы керек' });
-  if (!ps.every(p => p.ready || p.id === r.host)) return send(hw, { t: 'msg', m: 'Барлығы дайын емес' });
+  if (!force && !ps.every(p => p.ready || p.id === r.host)) return send(hw, { t: 'msg', m: 'Барлығы дайын емес' });
   r.players.forEach(p => p.ready = false); r.phase = 'g'; r.result = null; gm.start(r); sendImgs(r); push(r);
 }
 // Фото-карталар: тек осы ойында қолданылатын суреттер бір рет жіберіледі
@@ -335,9 +403,13 @@ function handle(r, me, m) {
       } break;
     case 'set':
       if (host && r.phase === 'lobby') {
-        r.minutes = Math.min(60, Math.max(1, m.minutes | 0 || 5)); r.spies = Math.min(3, Math.max(1, m.spies | 0 || 1)); r.hint = !!m.hint; r.lost = !!m.lost; r.game = GAMES.includes(m.game) ? m.game : 'spy'; push(r);
+        r.spies = Math.min(3, Math.max(1, m.spies | 0 || 1)); r.hint = !!m.hint; r.lost = !!m.lost; r.game = GAMES.includes(m.game) ? m.game : 'spy';
+        if (m.cfg && typeof m.cfg === 'object') CFG[r.game].forEach(([k, , , lo, hi]) => {
+          const v = Math.round(+m.cfg[k]); if (k in m.cfg && Number.isFinite(v)) (r.cfg[r.game] = r.cfg[r.game] || {})[k] = Math.max(lo, Math.min(hi, v));
+        });
+        push(r);
       } break;
-    case 'start': if (host && r.phase === 'lobby') (r.game === 'spy' ? start(r) : startG(r)); break;
+    case 'start': if (host && r.phase === 'lobby') (r.game === 'spy' ? start(r, m.force) : startG(r, m.force)); break;
     case 'chat': {
       const text = clean(m.text, 200);
       if (!text || (r.phase === 'g' && r.g && G[r.game].chat && G[r.game].chat(r, me, text))) break;
@@ -373,6 +445,7 @@ function handle(r, me, m) {
         if (!r.items.length) { r.items = DEF.slice(); r.custom = false; }
         push(r);
       } break;
+    case 'reset': if (host && r.phase === 'lobby') { r.players.forEach(p => { p.score = 0; }); push(r); } break;
     case 'ready': if (r.phase === 'lobby') { me.ready = !!m.on; push(r); } break;
     case 'kick': {
       const k = host && r.phase === 'lobby' && m.id !== me.id && r.players.get(m.id);
@@ -381,7 +454,7 @@ function handle(r, me, m) {
     }
     case 'skip': if (host && r.phase === 'guess') finish(r, 'civ', 'Шпион жауап бермеді'); break;
     case 'next':
-      if (host && (r.phase === 'result' || r.phase === 'g')) { r.g = null; clearTimeout(r.timer); r.phase = 'lobby'; r.result = null; r.endAt = 0; r.players.forEach(p => { p.card = null; p.ready = false; }); push(r); }
+      if (host && r.phase !== 'lobby') { r.g = null; clearTimeout(r.timer); r.phase = 'lobby'; r.result = null; r.endAt = 0; r.players.forEach(p => { p.card = null; p.ready = false; }); push(r); }
       break;
     case 'leave': {
       const w = me.ws; me.ws = null; if (w) w.room = null; leave(r, me, true);

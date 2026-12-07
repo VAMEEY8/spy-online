@@ -8,47 +8,67 @@
 <link rel="icon" href="/icon-192.png">
 <title>Шпион Онлайн</title>
 <style>
+:root{--bg:#09090a;--fg:#f3f3f4;--mut:#8b8b92;--ln:rgba(255,255,255,.1);--gl:rgba(255,255,255,.05);--red:#ff453a;--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0e0e0e;color:#f2f2f2;font-family:system-ui,sans-serif;display:flex;justify-content:center}
-#app{width:100%;max-width:480px;min-height:100vh;padding:16px;display:flex;flex-direction:column;gap:10px}
-#view{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
-#dock{position:sticky;bottom:0;background:#0e0e0e;padding-top:6px;display:flex;flex-direction:column;gap:6px}
-h1{text-align:center;margin:0;font-size:34px;letter-spacing:3px}
-.card{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:14px}
-.row{display:flex;justify-content:space-between;align-items:center;font-size:18px}
-.row2{display:flex;gap:6px}
-.num{display:flex;align-items:center;gap:14px}
-.num button{width:42px;height:42px;padding:0;font-size:22px}
-button{background:#2a2a2a;color:#f2f2f2;border:1px solid #444;border-radius:12px;padding:13px;font-size:17px;font-family:inherit}
-button:disabled{opacity:.4}
-button.main{background:#f2f2f2;color:#0e0e0e;border:0;font-weight:700}
-input{flex:1;width:100%;background:#1c1c1c;border:1px solid #444;color:#f2f2f2;border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
-.muted{color:#8a8a8a;font-size:15px}
-.big{font-size:38px;font-weight:700;word-break:break-word}
-.mid{font-size:24px;font-weight:600;word-break:break-word}
-.time{font-size:80px;font-weight:700;font-variant-numeric:tabular-nums}
-.tap{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
-.pl{display:flex;align-items:center;gap:10px;padding:6px 0}.pl span:nth-child(2){flex:1}
-.ava{width:44px;height:44px;border-radius:50%;background:#2a2a2a;display:inline-flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;flex:none}
-.ava img{width:100%;height:100%;object-fit:cover}
-.emo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}.emo button{padding:6px;font-size:22px}
-#log{max-height:100px;overflow:auto;font-size:14px;color:#ccc}
-#tools{overflow-x:auto}#tools button{flex:none;padding:8px 12px}
-.fl{position:fixed;bottom:130px;font-size:36px;animation:up 2s forwards;pointer-events:none}
-@keyframes up{to{transform:translateY(-260px);opacity:0}}
-html.light{filter:invert(1) hue-rotate(180deg)}html.light .ava,html.light .fl{filter:invert(1) hue-rotate(180deg)}
-.pl button{padding:2px 10px;font-size:14px}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.modes button{padding:10px 4px;font-size:15px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;min-height:100vh}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(38% 28% at 18% 8%,rgba(255,255,255,.12),transparent 70%),radial-gradient(34% 30% at 92% 78%,rgba(255,255,255,.07),transparent 70%);filter:blur(36px)}
+#app{width:100%;max-width:480px;min-height:100vh;padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+#hdr{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;margin:0 -14px;padding:12px 18px 10px;background:rgba(9,9,10,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--ln);font:600 12px var(--mono);letter-spacing:.14em}
+#hdr:empty{display:none}.grow{flex:1}
+.led{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}.led.off{background:var(--red);box-shadow:0 0 8px var(--red)}
+#view{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding-top:6px}
+h1{font:700 32px var(--mono);letter-spacing:.16em;text-align:center;margin:4px 0}
+.brand{text-align:center}.brand .dots{margin-top:2px}
+.card{background:var(--gl);border:1px solid var(--ln);border-radius:22px;padding:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.row2{display:flex;gap:8px;align-items:center}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:16px;color:var(--fg);background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:999px;padding:13px 18px;transition:transform .08s,background .15s}
+button:active{transform:scale(.97)}button:disabled{opacity:.4}
+button.main{background:var(--fg);color:#0a0a0a;border:0;font-weight:650}
+input{flex:none;width:100%;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--ln);color:var(--fg);border-radius:999px;padding:12px 16px;font:inherit;font-size:16px;outline:0}
+.row2 input,.pillbar input{flex:1 1 0}
+input:focus{border-color:rgba(255,255,255,.35)}
+.muted{color:var(--mut);font-size:14px}
+.lb{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.mono{font-family:var(--mono)}
+.big{font-size:38px;font-weight:700;letter-spacing:-.02em;word-break:break-word}
+.mid{font-size:23px;font-weight:600;word-break:break-word}
+.time{font:600 70px var(--mono);letter-spacing:-.04em}
+.tap{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px}
+.stars{font:12px var(--mono);letter-spacing:.18em;color:var(--mut);text-align:center;overflow:hidden;white-space:nowrap}
+.code{font:700 54px var(--mono);letter-spacing:.2em;text-align:center;padding:4px 0 2px;margin-right:-.2em}
+.ln{display:flex;align-items:center;gap:8px;font-size:15px;padding:5px 0}
+.ln i,.pl .lead{flex:1;min-width:10px;border-bottom:1.5px dotted rgba(255,255,255,.24);transform:translateY(2px)}
+.num2{display:flex;align-items:center;gap:8px}.num2 button{width:34px;height:34px;padding:0;font-size:18px}.num2 b{font-family:var(--mono);min-width:56px;text-align:center}
+.tg{padding:6px 16px;font-size:14px}.tg.on{background:var(--fg);color:#0a0a0a;border:0}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 0}.pl .nm{font-weight:550}.pl button{padding:2px 10px;font-size:13px}
+.ava{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--ln);display:inline-flex;align-items:center;justify-content:center;font-size:23px;overflow:hidden;flex:none}
+.ava img{width:100%;height:100%;object-fit:cover}.ava.lg{width:76px;height:76px;font-size:42px}
+.emo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}.emo button{padding:6px 0;width:100%;font-size:21px;border-radius:12px}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;border-radius:14px;padding:11px 12px;background:transparent;border:0;text-align:left}
+.mrow span{flex:1}.mrow b{font:12px var(--mono);color:var(--mut)}.mrow.sel{background:rgba(255,255,255,.13)}.mrow:disabled{opacity:1}
+.ic{width:20px;height:20px;flex:none}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:10px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.14)}.dots i.on{background:var(--fg)}.dots.low i.on{background:var(--red)}
+#dock:empty{display:none}
+#dock{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;gap:6px;padding:10px 0 calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(9,9,10,0),var(--bg) 30%)}
+#log{max-height:92px;overflow:auto;font-size:14px;color:#cfcfd4;display:flex;flex-direction:column;gap:3px;-webkit-mask-image:linear-gradient(transparent,#000 35%);mask-image:linear-gradient(transparent,#000 35%)}
+.pillbar{display:flex;gap:4px;align-items:center;padding:5px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--ln);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.pillbar input{border:0;background:transparent;padding:8px 12px}.pillbar .ib{padding:9px 12px;background:transparent;border:0}
+.nav{overflow-x:auto;scrollbar-width:none}.nv{flex:none;padding:10px 12px;background:transparent;border:0;gap:7px}.nv span{display:none;font-size:14px}.nv.on{background:rgba(255,255,255,.15)}.nv.on span{display:inline}.sep{width:1px;height:22px;background:var(--ln);flex:none;margin:0 2px}
+.fl{position:fixed;bottom:150px;font-size:36px;animation:up 2s forwards;pointer-events:none}@keyframes up{to{transform:translateY(-260px);opacity:0}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.cell{padding:8px 1px;font-size:12px;min-height:54px;word-break:break-word}.cell:disabled{opacity:1}
+.cell{padding:8px 1px;font-size:11px;min-height:54px;word-break:break-word;border-radius:12px;display:block}.cell:disabled{opacity:1}
 .c-red{border-color:#c0392b}.c-blue{border-color:#2980b9}.c-n{border-color:#999}.c-x{border-color:#fff;border-style:dashed}
 .rv.c-red{background:#7a2b2b}.rv.c-blue{background:#244a7a}.rv.c-n{background:#555}.rv.c-x{background:#000}
-.cv{width:100%;border-radius:12px;background:#fff;touch-action:none}html.light .cv{filter:invert(1) hue-rotate(180deg)}
-.ph{height:52px;border-radius:8px;vertical-align:middle;margin-right:8px}.cell .ph{display:block;width:100%;height:44px;object-fit:cover;margin:0 0 3px}.ph2{max-width:100%;max-height:34vh;border-radius:12px}
+.cv{width:100%;border-radius:18px;background:#fff;touch-action:none}
+.ph{height:52px;border-radius:8px;vertical-align:middle;margin-right:8px}.cell .ph{display:block;width:100%;height:44px;object-fit:cover;margin:0 0 3px}.ph2{max-width:100%;max-height:34vh;border-radius:14px}
+html.light{filter:invert(1) hue-rotate(180deg)}html.light .ava,html.light .fl,html.light .cv,html.light .ph,html.light .ph2{filter:invert(1) hue-rotate(180deg)}
 </style>
 </head>
 <body>
-<div id="app"><div id="view"></div><div id="dock"></div></div>
+<div id="app"><div id="hdr"></div><div id="view"></div><div id="dock"></div></div>
 <input id="f" type="file" multiple hidden><input id="ph" type="file" accept="image/*" hidden><input id="pf" type="file" accept="image/*" hidden>
 <script>
 const $ = s => $d.querySelector(s), $d = document;
@@ -115,9 +135,9 @@ function parseFile(text) {
 // ---------- байланыс ----------
 function go(msg) {
   const w = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-  w.onopen = () => w.send(JSON.stringify(msg));
+  w.onopen = () => { w.send(JSON.stringify(msg)); hdr(); };
   w.onmessage = e => on(JSON.parse(e.data));
-  w.onclose = () => { if (w !== ws) return; if (sess) { clearTimeout(retry); retry = setTimeout(rejoin, 700); } else if (!st) { al('Қосыла алмады, қайталап көріңіз'); render(); } };
+  w.onclose = () => { hdr(); if (w !== ws) return; if (sess) { clearTimeout(retry); retry = setTimeout(rejoin, 700); } else if (!st) { al('Қосыла алмады, қайталап көріңіз'); render(); } };
 }
 let retry;
 const rejoin = () => { if (sess && (!ws || ws.readyState > 1)) go(jm({room: sess.code, id: sess.id})); };
@@ -155,24 +175,9 @@ async function keepAwake() { try { await navigator.wakeLock.request('screen'); }
 function render() {
   const v = $('#view');
   if (!st) home(v); else ({lobby, play, vote: voteV, guess: guessV, result: resultV, g: gameV}[st.phase] || lobby)(v);
-  tr(v);
+  tr(v); hdr();
 }
-const pRow = p => `<div class="pl"><span class="ava">${av(p.ava)}</span><span>${esc(p.nick)}${st.host === p.id ? ' ★' : ''}</span><span class="muted">${p.ready && st.phase === 'lobby' ? '✓ ' : ''}${p.voice ? '🎤 ' : ''}${p.on ? '' : 'офлайн '}</span>${isHost() && st.phase === 'lobby' && p.id !== myid ? `<button onclick="tx({t:'kick',id:'${p.id}'})">✕</button>` : ''}<b>${p.score}</b></div>`;
 
-function home(v) {
-  const code = new URLSearchParams(location.search).get('room') || '';
-  v.innerHTML = `<h1>ШПИОН</h1>
-  <div class="card">
-    <div class="row2" style="align-items:center"><span class="ava" id="me">${av(ava)}</span><input id="nick" placeholder="Ник" maxlength="14" value="${esc(nick)}"><button onclick="$('#ph').click()">Фото</button></div>
-    <div class="emo">${EMO.map(e => `<button onclick="pick('${e}')">${e}</button>`).join('')}</div>
-  </div>
-  <input id="pw" placeholder="Құпиясөз (міндетті емес)" maxlength="20">
-  <button class="main" onclick="create()">Рум құру</button>
-  <div class="row2"><input id="code" placeholder="КОД" maxlength="4" value="${esc(code.toUpperCase().slice(0, 4))}" style="text-transform:uppercase"><button onclick="joinRoom()">Кіру</button></div>
-  <button onclick="localSetup()">Бір телефонда ойнау</button>
-  <div class="row2"><button onclick="setLang()">${lang === 'en' ? 'Қазақша' : 'English'}</button><button onclick="setTheme()">◐</button></div>
-  <div class="muted" id="stat" style="text-align:center"></div>`;
-}
 function pick(e) { ava = e; sv('ava', e); $('#me').innerHTML = av(e); }
 $('#ph').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -201,11 +206,6 @@ function share() {
   if (navigator.share) navigator.share({title: 'Шпион', text: 'Румға кір: ' + st.code, url: u}).catch(() => {});
   else navigator.clipboard.writeText(u).then(() => al('Сілтеме көшірілді'));
 }
-function set(k, d) {
-  const v = {minutes: st.minutes, spies: st.spies, hint: st.hint, lost: st.lost, game: st.game};
-  if (k === 'mode') { v.game = d === 'lost' ? 'spy' : d; v.lost = d === 'lost'; } else if (k === 'hint') v.hint = !v.hint; else v[k] = Math.max(1, Math.min(k === 'spies' ? 3 : 60, v[k] + d));
-  tx({t: 'set', ...v});
-}
 $('#f').onchange = async e => {
   const files = [...e.target.files], all = [];
   e.target.value = '';
@@ -216,34 +216,13 @@ $('#f').onchange = async e => {
   else tx({t: 'items', custom: true, name: files.map(f => f.name).join(', '), items});
 };
 
-function lobby(v) {
-  const h = isHost(), n = st.players.filter(p => p.on).length, rd = st.players.every(p => !p.on || p.ready || p.id === st.host), my = pl(myid), mk = st.game === 'spy' ? (st.lost ? 'lost' : 'spy') : st.game, sp = st.game === 'spy', need = MODES[mk][2];
-  v.innerHTML = `<h1>${st.code}</h1>
-  <button onclick="share()">Сілтемені жіберу</button>
-  <div class="card"><div class="muted">Режим</div><div class="modes">${Object.keys(MODES).map(k => `<button class="${mk === k ? 'main' : ''}" ${h ? '' : 'disabled'} onclick="set('mode','${k}')">${MODES[k][lang === 'en' ? 3 : 0]}</button>`).join('')}</div><div class="muted">${MODES[mk][lang === 'en' ? 4 : 1]} · ${need}+</div></div>
-  <div class="card"><div class="row" style="font-size:16px"><span>Фото қосу</span><span class="muted">${st.photos || 0}</span></div>
-    <div class="row2" style="margin-top:8px"><input id="pn" placeholder="Аты (жауап)" maxlength="30" value="${esc(photoName)}" oninput="photoName=this.value"><button onclick="$('#pf').click()">Фото таңдау</button></div>
-    ${h && st.photos ? `<button style="width:100%;margin-top:8px" onclick="tx({t:'photos_clear'})">Фотоларды тазалау</button>` : ''}
-    <div class="muted" style="margin-top:6px">Фото «Шпион», «Кім мен?» және Codenames ойындарында қолданылады</div></div>
-  <div class="card">${st.players.map(pRow).join('')}</div>
-  ${h ? `<div class="card">
-    ${sp ? `<div class="row">Таймер (мин)<span class="num"><button onclick="set('minutes',-1)">−</button><b>${st.minutes}</b><button onclick="set('minutes',1)">+</button></span></div>
-    <div class="row" style="margin-top:10px">Шпион саны<span class="num"><button onclick="set('spies',-1)">−</button><b>${st.spies}</b><button onclick="set('spies',1)">+</button></span></div>
-    <div class="row" style="margin-top:10px">Шпион тақырыпты көреді<button onclick="set('hint',0)">${st.hint ? 'Иә' : 'Жоқ'}</button></div>
-    ` : ''}
-    <div class="muted" style="margin:10px 0">${st.custom ? '✔ ' + esc(st.src || 'Фото') + ': ' + st.count + ' нұсқа' : 'Стандартты жинақ: ' + (st.count || DEF.length) + ' нұсқа'}</div>
-    <button style="width:100%" onclick="$('#f').click()">JSON / TXT файл таңдау</button></div>
-    <button class="main" onclick="tx({t:'start'})" ${n < need || !rd ? 'disabled' : ''}>Бастау (${n}/${need}+)</button>${rd ? '' : '<div class="muted" style="text-align:center">Барлығы «Дайынмын» басуы керек</div>'}`
-  : `<button class="${my.ready ? '' : 'main'}" onclick="tx({t:'ready',on:${!my.ready}})">${my.ready ? 'Дайын емеспін' : 'Дайынмын'}</button><div class="muted" style="text-align:center">Хост бастауын күтіңіз…</div>`}
-  <button onclick="leave()">Шығу</button>`;
-}
 
 function opts() {
   return card.opts.map(o => `<button style="width:100%;margin:4px 0" data-p="${esc(o)}" onclick="tx({t:'guess',place:this.dataset.p})">${esc(o)}</button>`).join('');
 }
 function play(v) {
   const spy = card && card.spy;
-  v.innerHTML = `<div class="card tap" style="min-height:30vh"><div class="muted">Қалған уақыт</div><div class="time" id="t">--:--</div></div>
+  v.innerHTML = `<div class="card tap" style="min-height:30vh"><div class="muted">Қалған уақыт</div><div class="time" id="t">--:--</div>${tdots()}</div>
   <div class="card tap" id="cd" style="padding:22px;user-select:none;-webkit-user-select:none" oncontextmenu="return false"
     onpointerdown="hold(1)" onpointerup="hold(0)" onpointerleave="hold(0)" onpointercancel="hold(0)"></div>
   ${spy ? `<button onclick="guessOpen=!guessOpen;render()">Орынды болжау</button>` : ''}
@@ -288,27 +267,17 @@ function resultV(v) {
   ${isHost() ? `<button class="main" onclick="tx({t:'next'})">Келесі раунд</button>` : ''}
   <button onclick="leave()">Шығу</button>`;
 }
-let lastTick = 99;
+let lastTick = 99, tKey = 0, tTot = 1;
 setInterval(() => {
   const t = $('#t'); if (!t || !st) return;
-  const s = Math.ceil(Math.max(0, (st.phase === 'g' && st.g ? st.g.endAt : st.endAt) - (Date.now() + off)) / 1000);
-  t.textContent = mmss(s);
+  const e = st.phase === 'g' && st.g ? st.g.endAt : st.endAt, ms = Math.max(0, e - (Date.now() + off)), s = Math.ceil(ms / 1000);
+  if (e !== tKey) { tKey = e; tTot = Math.max(ms, 1000); }
+  t.textContent = mmss(s); setDots(ms / tTot, s <= 10);
   if ((st.phase === 'play' || st.phase === 'g') && s <= 10 && s > 0 && s !== lastTick) tone(660, 120);
   lastTick = s;
 }, 250);
 
 // ---------- чат және реакция ----------
-function dock() {
-  const d = $('#dock');
-  if (!st) { d.innerHTML = ''; return; }
-  if (!$('#log')) d.innerHTML = `<div id="log"></div><div class="row2"><input id="ci" placeholder="Хабар…" maxlength="200" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">➤</button></div><div class="row2" id="tools"></div>`;
-  $('#tools').innerHTML = `<button onclick="setSnd()">${ls('snd', '1') === '1' ? '🔔' : '🔕'}</button><button onclick="setLang()">${lang === 'en' ? 'KZ' : 'EN'}</button><button onclick="setTheme()">◐</button><button onclick="toggleVoice()">${stream ? '🎤 Өшіру' : '🎤 Қосу'}</button>${stream ? `<button onclick="mute()">${muted ? '🔇' : '🔊'}</button>` : ''}${['👍','😂','😮','🤔','🔥'].map(e => `<button onclick="tx({t:'react',e:'${e}'})">${e}</button>`).join('')}`;
-  drawChat(); tr($('#dock'));
-}
-function drawChat() {
-  const l = $('#log'); if (!l) return;
-  l.innerHTML = chat.map(m => `<div><b>${esc(m.nick)}:</b> ${esc(m.text)}</div>`).join(''); l.scrollTop = l.scrollHeight;
-}
 function sendChat() { const i = $('#ci'), t = i.value.trim(); if (t) { tx({t: 'chat', text: t}); i.value = ''; } }
 function float(e) {
   const d = $d.createElement('div'); d.className = 'fl'; d.textContent = e; d.style.left = (10 + Math.random() * 80) + '%';
@@ -370,7 +339,11 @@ const stat = () => {
   $d.querySelectorAll('#view button').forEach(b => b.disabled = true);
 };
 let lang = ls('lang', 'kk'), ac;
-const EN = {'Режим':'Mode','Фото қосу':'Add photo','Фото таңдау':'Choose photo','Аты (жауап)':'Name (the answer)','Фотоларды тазалау':'Clear photos','Фото «Шпион», «Кім мен?» және Codenames ойындарында қолданылады':'Photos are used in Spy, Who am I? and Codenames','Рөлің':'Your role','Мафия':'Mafia','Дәрігер':'Doctor','Комиссар':'Detective','Тұрғын':'Civilian','Мафия жеңді':'Mafia wins','Тұрғындар жеңді':'Town wins',
+const EN = {'Мазмұн':'Content','Баптаулар':'Settings','Ойыншылар':'Players','Бәрібір бастау':'Start anyway','Ұпайларды нөлдеу':'Reset scores','Сілтемені жіберу':'Share link','Стандартты жинақ':'Default set',
+'Шпион саны':'Spies','Шпион тақырыпты көреді':'Spy sees the topic','Адасқан ойыншы (4+)':'Lost player (4+)','Ойын уақыты':'Game time','Раунд уақыты':'Round time','Айналым саны':'Laps','Түн':'Night','Талқылау':'Discussion','Дауыс беру':'Voting',
+'Кезек уақыты (0 = өшірулі)':'Turn time (0 = off)','Тапсырма уақыты (0 = өшірулі)':'Task time (0 = off)','Дауыс беру уақыты (0 = өшірулі)':'Voting time (0 = off)','Сұрақ саны':'Questions',
+'Шындық':'Truth','Батылдық':'Dare','Орындадым':'Done','Өткізу':'Skip','Келесі ойыншы':'Next player','Кезек':'Turn','Микрофон':'Mic','Үнсіз':'Muted','Дыбыс':'Sound','Дауыс берілмеді':'No votes',
+'Тапсырма орындалуда…':'Task in progress…','Шығу':'Leave','Фото':'Photo','Ойын аяқталды':'Game over','Режим':'Mode','Фото қосу':'Add photo','Фото таңдау':'Choose photo','Аты (жауап)':'Name (the answer)','Фотоларды тазалау':'Clear photos','Фото «Шпион», «Кім мен?» және Codenames ойындарында қолданылады':'Photos are used in Spy, Who am I? and Codenames','Рөлің':'Your role','Мафия':'Mafia','Дәрігер':'Doctor','Комиссар':'Detective','Тұрғын':'Civilian','Мафия жеңді':'Mafia wins','Тұрғындар жеңді':'Town wins',
 'Кімді өлтіресің?':'Who do you kill?','Кімді құтқарасың?':'Who do you save?','Кімді тексересің?':'Who do you check?','Кім мафия?':'Who is the mafia?',
 'Түн. Көзіңді жұм, таң атқанша күт':'Night. Close your eyes until dawn','Таңдау жасалды. Күт…':'Choice made. Wait…','Сен өлдің. Үнсіз бақыла':'You are dead. Watch silently',
 'Талқылаңдар: мафия кім?':'Discuss: who is the mafia?','Таңды бастау':'Start the dawn','Нәтиже':'Result','Аяқтау':'Finish','Келесі':'Next','Лоббиге оралу':'Back to lobby','Ойынды тоқтату':'Stop game',
@@ -397,7 +370,7 @@ const EN = {'Режим':'Mode','Фото қосу':'Add photo','Фото таң
 'Жасыру үшін басыңыз':'Tap to hide','Бәрі көрді':'Everyone has seen','Ойынды бастау':'Start the game','Ойын жүріп жатыр':'Game in progress',
 'Шпионды ашу':'Reveal the spy','Тоқтату':'Stop','Уақыт бітті':'Time is up','Қайта ойнау':'Play again','Баптаулар':'Settings','Артқа':'Back',
 'Стандартты жинаққа қайту':'Back to default set'};
-const RX = [[/(\d+)-ойыншы/g, 'Player $1'], [/^Бастау \(/, 'Start ('], [/ нұсқа/, ' options'], [/^Стандартты жинақ:/, 'Default set:'],
+const RX = [[/^Бастау · /, 'Start · '], [/^Фотоларды тазалау/, 'Clear photos'], [/(\d) мин$/, '$1 min'], [/(\d) с$/, '$1 s'], [/ таңдап жатыр…/, ' is choosing…'], [/(\d+)-ойыншы/g, 'Player $1'], [/^Бастау \(/, 'Start ('], [/ нұсқа/, ' options'], [/^Стандартты жинақ:/, 'Default set:'],
   [/\(файл\)/, '(file)'], [/^Дауыс берді:/, 'Voted:'], [/ орынды болжап жатыр…/, ' is guessing the place…'],
   [/^Қосылуда… .*/, 'Connecting… the server may take up to a minute to wake up']];
 const T = s => {
@@ -462,9 +435,9 @@ function lreveal() {
 function ltap() { if (LG.shown) { LG.shown = false; LG.i++; } else LG.shown = true; lreveal(); }
 function lplay() {
   const end = Date.now() + LS.m * 6e4; let last = 99;
-  V(`<div class="card tap" style="min-height:50vh"><div class="muted">Ойын жүріп жатыр</div><div class="time" id="t">--:--</div></div><button class="main" onclick="lfinish(false)">Шпионды ашу</button><button onclick="localSetup()">Тоқтату</button>`);
+  V(`<div class="card tap" style="min-height:50vh"><div class="muted">Ойын жүріп жатыр</div><div class="time" id="t">--:--</div>${tdots()}</div><button class="main" onclick="lfinish(false)">Шпионды ашу</button><button onclick="localSetup()">Тоқтату</button>`);
   lt = setInterval(() => {
-    const s = Math.ceil(Math.max(0, end - Date.now()) / 1000), t = $('#t'); if (t) t.textContent = mmss(s);
+    const s = Math.ceil(Math.max(0, end - Date.now()) / 1000), t = $('#t'); if (t) { t.textContent = mmss(s); setDots(s / (LS.m * 60), s <= 10); }
     if (s <= 10 && s > 0 && s !== last) tone(660, 120);
     last = s; if (!s) lfinish(true);
   }, 250);
@@ -481,15 +454,6 @@ function lfinish(up) {
 }
 
 // ---------- қосымша ойындар (сервер логикасын басқарады, мұнда тек экран) ----------
-const MODES = {
-  spy: ['Шпион', 'Шпион бір ғана: ол өзін басқалардай көрсетіп, орынды табуы керек', 3, 'Spy', 'One spy blends in and must find the place'],
-  lost: ['Шпион + Адасқан', 'Шпион мен «адасқан» ойыншы (оған басқа сөз беріледі): екеуі де басқалардың не туралы айтып жатқанын табуы керек', 4, 'Spy + Lost', 'A spy and a lost player (different word) must work out what the others mean'],
-  mafia: ['Мафия', 'Түнде мафия өлтіреді, күндіз дауыс беріп табасыңдар', 5, 'Mafia', 'Mafia kills at night, town votes by day'],
-  who: ['Кім мен?', 'Өз кейіпкеріңді «иә/жоқ» сұрақтарымен тап', 2, 'Who am I?', 'Guess your own character with yes/no questions'],
-  code: ['Codenames', 'Екі команда: жетекші ишара береді, команда сөздерді табады', 4, 'Codenames', 'Two teams: captains give clues, teams find the words'],
-  draw: ['Крокодил', 'Біреу сурет салады, басқалар сөзді табады', 3, 'Draw & guess', 'One draws, the rest guess the word'],
-  truth: ['2 шындық 1 өтірік', 'Өтірікті тап', 3, '2 truths 1 lie', 'Find the lie'],
-};
 const act = (a, o) => tx({t: 'act', a, ...o});
 const RNK = {mafia: 'Мафия', doc: 'Дәрігер', com: 'Комиссар', civ: 'Тұрғын'};
 const nk2 = id => esc(pl(id).nick);
@@ -498,18 +462,6 @@ const sm = t => `<div class="muted" style="text-align:center">${t}</div>`;
 const pickBtns = (ids, sel) => ids.map(id => `<button class="${sel === id ? 'main' : ''}" style="display:flex;align-items:center;gap:12px;width:100%" onclick="pk('${id}')"><span class="ava">${av(pl(id).ava)}</span>${nk2(id)}</button>`).join('');
 const pk = id => act(st.g.ph === 'vote' ? 'vote' : 'pick', {target: id});
 
-function gameV(v) {
-  const g = st.g; if (!g) return;
-  const ids = ['gi', 'cw', 'cn', 't0', 't1', 't2'], saved = ids.map(i => ($('#' + i) || {}).value), fid = $d.activeElement && $d.activeElement.id;
-  const body = {mafia: mafiaV, who: whoV, code: codeV, draw: drawV, truth: truthV}[st.game](g);
-  v.innerHTML = `<h1 style="font-size:26px">${esc(MODES[st.game][lang === 'en' ? 3 : 0])}</h1>
-  ${g.endAt ? '<div class="card tap" style="min-height:0"><div class="time" id="t" style="font-size:52px">--:--</div></div>' : ''}${body}
-  ${isHost() ? `<button class="${g.over ? 'main' : ''}" onclick="tx({t:'next'})">${g.over ? 'Лоббиге оралу' : 'Ойынды тоқтату'}</button>` : ''}
-  <div class="card">${[...st.players].sort((a, b) => b.score - a.score).map(pRow).join('')}</div>`;
-  ids.forEach((i, k) => { const e = $('#' + i); if (e && saved[k]) e.value = saved[k]; });
-  const f = fid && $('#' + fid); if (f && ids.includes(fid)) f.focus();
-  if (st.game === 'draw') bindCanvas(g);
-}
 
 function mafiaV(g) {
   const alive = g.alive.includes(myid), h = [];
@@ -617,6 +569,136 @@ $('#pf').onchange = async e => {
   const img = await toImg(f, 240, 0.6), name = photoName.trim() || f.name.replace(/\.[^.]+$/, '').slice(0, 30);
   tx({t: 'photo', name, img}); photoName = '';
 };
+
+// ---------- дизайн: белгішелер, нүкте-таймер, хедер ----------
+const IC = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+  spk: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 010 6"/>', spkx: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4l2-2zM10 21h4"/>', bellx: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4l2-2zM10 21h4M4 4l16 16"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/>',
+  send: '<path d="M4 12l16-8-6 16-3-7-7-1z"/>', share: '<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/>',
+  spy: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', mafia: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
+  who: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', code: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  draw: '<path d="M4 20l4-1 11-11a2.8 2.8 0 00-4-4L4 15l-1 4 1 1z"/>', truth: '<path d="M4 7h16M4 12h10M4 17h13"/>', dare: '<path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>', most: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n] || ''}</svg>`;
+const tdots = () => `<div class="dots" id="dots">${'<i></i>'.repeat(28)}</div>`;
+function setDots(frac, low) {
+  const d = $('#dots'); if (!d) return;
+  const n = Math.ceil(28 * Math.max(0, Math.min(1, frac)));
+  d.classList.toggle('low', low); d.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < n));
+}
+function hdr() {
+  const h = $('#hdr'); if (!h) return;
+  if (!st) { h.innerHTML = ''; return; }
+  const on = ws && ws.readyState === 1;
+  h.innerHTML = `<span class="led ${on ? '' : 'off'}"></span><span>ROOM ${st.code}</span><span class="grow"></span><span style="color:var(--mut)">${st.players.filter(p => p.on).length}/${st.players.length}</span>`;
+}
+const cfgSet = (k, v) => tx({t: 'set', game: st.game, spies: st.spies, hint: st.hint, lost: st.lost, cfg: {[k]: v}});
+
+const MODES = {
+  spy: ['Шпион', 'Шпион бір ғана: ол өзін басқалардай көрсетіп, орынды табуы керек. «Адасқан ойыншы» қосылса, бір адамға басқа сөз беріледі', 3, 'Spy', 'One spy blends in and must find the place. With «Lost player» one more person gets a different word', 'spy'],
+  mafia: ['Мафия', 'Түнде мафия өлтіреді, күндіз дауыс беріп табасыңдар', 5, 'Mafia', 'Mafia kills at night, town votes by day', 'mafia'],
+  who: ['Кім мен?', 'Өз кейіпкеріңді «иә/жоқ» сұрақтарымен тап', 2, 'Who am I?', 'Guess your own character with yes/no questions', 'who'],
+  code: ['Codenames', 'Екі команда: жетекші ишара береді, команда сөздерді табады', 4, 'Codenames', 'Two teams: captains give clues, teams find the words', 'code'],
+  draw: ['Крокодил', 'Біреу сурет салады, басқалар сөзді чатқа жазып табады', 2, 'Draw & guess', 'One draws, the rest type the word in chat', 'draw'],
+  truth: ['2 шындық 1 өтірік', 'Өзің туралы 3 сөйлем жаз, біреуі өтірік. Басқалар тауып береді', 2, '2 truths 1 lie', 'Write 3 facts about yourself, one is a lie', 'truth'],
+  dare: ['Батыл шыншыл', 'Шындықты таңда немесе батылдық тапсырмасын орында', 2, 'Truth or dare', 'Pick a truth or perform a dare', 'dare'],
+  most: ['Кім ...?', 'Сұраққа сай ойыншыға дауыс бер: кім көбірек?', 3, 'Most likely to', 'Vote who fits the question best', 'most'],
+};
+
+function home(v) {
+  const code = new URLSearchParams(location.search).get('room') || '';
+  v.innerHTML = `<div class="brand"><div class="stars">******** SPY · ONLINE ********</div><h1>ШПИОН</h1><div class="dots">${'<i class="on"></i>'.repeat(9)}${'<i></i>'.repeat(9)}</div></div>
+  <div class="card">
+    <div class="row2"><span class="ava" id="me">${av(ava)}</span><input id="nick" placeholder="Ник" maxlength="14" value="${esc(nick)}"><button onclick="$('#ph').click()">${ic('photo')}</button></div>
+    <div class="emo">${EMO.map(e => `<button onclick="pick('${e}')">${e}</button>`).join('')}</div>
+  </div>
+  <input id="pw" placeholder="Құпиясөз (міндетті емес)" maxlength="20">
+  <button class="main" onclick="create()">Рум құру</button>
+  <div class="row2"><input id="code" placeholder="КОД" maxlength="4" value="${esc(code.toUpperCase().slice(0, 4))}" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:.3em;text-align:center"><button onclick="joinRoom()">Кіру</button></div>
+  <button onclick="localSetup()">Бір телефонда ойнау</button>
+  <div class="row2" style="justify-content:center"><button class="nv on" onclick="setLang()">${ic('globe')}<span>${lang === 'en' ? 'Қазақша' : 'English'}</span></button><button class="nv" onclick="setTheme()">${ic('contrast')}</button></div>
+  <div class="muted" id="stat" style="text-align:center"></div>`;
+}
+
+function lobby(v) {
+  const h = isHost(), on = st.players.filter(p => p.on), n = on.length, rd = on.every(p => p.ready || p.id === st.host), my = pl(myid);
+  const gm = st.game, M = MODES[gm], need = M[2], mm = k => MODES[k][lang === 'en' ? 3 : 0];
+  const step = (fn, val, unit, dn, up) => `<span class="num2">${h ? `<button onclick="${fn}(${dn})">−</button>` : ''}<b>${val}${unit ? ' ' + unit : ''}</b>${h ? `<button onclick="${fn}(${up})">+</button>` : ''}</span>`;
+  const tg = (k, val, label) => `<div class="ln"><span>${label}</span><i></i><button class="tg ${val ? 'on' : ''}" ${h ? '' : 'disabled'} onclick="set('${k}')">${val ? 'Иә' : 'Жоқ'}</button></div>`;
+  const cfg = (st.cfg || []).map(c => `<div class="ln"><span>${c.l}</span><i></i>${step('cfgSet', c.v, c.u, `'${c.k}',${Math.max(c.lo, c.v - c.st)}`, `'${c.k}',${Math.min(c.hi, c.v + c.st)}`)}</div>`).join('');
+  const spy = gm === 'spy' ? `<div class="ln"><span>Шпион саны</span><i></i>${step('set', st.spies, '', `'spies',-1`, `'spies',1`)}</div>${tg('hint', st.hint, 'Шпион тақырыпты көреді')}${tg('lost', st.lost, 'Адасқан ойыншы (4+)')}` : '';
+  const list = Object.keys(MODES).map(k => `<button class="mrow ${gm === k ? 'sel' : ''}" ${h ? '' : 'disabled'} onclick="set('mode','${k}')">${ic(MODES[k][5])}<span>${mm(k)}</span><b>${MODES[k][2]}+</b></button>`).join('');
+  v.innerHTML = `<div class="card"><div class="stars">************ ROOM ************</div><div class="code">${st.code}</div>
+    <div class="ln"><span>Ойыншылар</span><i></i><b class="mono">${n}</b></div><div class="ln"><span>Режим</span><i></i><b>${mm(gm)}</b></div>
+    <button style="width:100%;margin-top:8px" onclick="share()">${ic('share')}<span>Сілтемені жіберу</span></button></div>
+  <div class="card"><div class="lb" style="margin-bottom:6px">Режим</div>${list}<div class="muted" style="margin:8px 4px 0">${M[lang === 'en' ? 4 : 1]}</div></div>
+  <div class="card"><div class="lb" style="margin-bottom:4px">Баптаулар</div>${cfg}${spy}</div>
+  <div class="card"><div class="lb" style="margin-bottom:4px">Ойыншылар</div>${st.players.map(pRow).join('')}</div>
+  <div class="card"><div class="lb" style="margin-bottom:6px">Мазмұн</div>
+    <div class="ln"><span>${st.custom ? '✔ ' + esc(st.src || 'Фото') : 'Стандартты жинақ'}</span><i></i><b class="mono">${st.count || DEF.length}</b></div>
+    ${h ? `<button style="width:100%;margin-top:8px" onclick="$('#f').click()">+ JSON / TXT</button>` : ''}
+    <div class="row2" style="margin-top:8px"><input id="pn" placeholder="Аты (жауап)" maxlength="30" value="${esc(photoName)}" oninput="photoName=this.value"><button onclick="$('#pf').click()">${ic('photo')}<span>Фото</span></button></div>
+    ${h && st.photos ? `<button style="width:100%;margin-top:8px" onclick="tx({t:'photos_clear'})">Фотоларды тазалау (${st.photos})</button>` : ''}
+    <div class="muted" style="margin-top:8px">${gm === 'dare' ? 'JSON: «Шындық» және «Батылдық» топтарын қос' : 'Фото «Шпион», «Кім мен?» және Codenames ойындарында қолданылады'}</div></div>
+  ${h ? `<button class="main" onclick="tx({t:'start'})" ${n < need ? 'disabled' : ''}>Бастау · ${n}/${need}+</button>${n >= need && !rd ? `<div class="muted" style="text-align:center">Барлығы «Дайынмын» басуы керек</div><button onclick="tx({t:'start',force:true})">Бәрібір бастау</button>` : ''}${st.players.some(p => p.score) ? `<button onclick="tx({t:'reset'})">Ұпайларды нөлдеу</button>` : ''}`
+  : `<button class="${my.ready ? '' : 'main'}" onclick="tx({t:'ready',on:${!my.ready}})">${my.ready ? 'Дайын емеспін' : 'Дайынмын'}</button><div class="muted" style="text-align:center">Хост бастауын күтіңіз…</div>`}
+  <button onclick="leave()">Шығу</button>`;
+}
+const pRow = p => `<div class="pl"><span class="ava">${av(p.ava)}</span><span class="nm">${esc(p.nick)}${st.host === p.id ? ' ★' : ''}</span><i class="lead"></i><span class="muted">${p.ready && st.phase === 'lobby' ? '✓ ' : ''}${p.voice ? '🎤 ' : ''}${p.on ? '' : 'офлайн '}</span>${isHost() && st.phase === 'lobby' && p.id !== myid ? `<button onclick="tx({t:'kick',id:'${p.id}'})">✕</button>` : ''}<b class="mono">${p.score}</b></div>`;
+function set(k, d) {
+  const v = {game: st.game, spies: st.spies, hint: st.hint, lost: st.lost};
+  if (k === 'mode') v.game = d; else if (k === 'hint') v.hint = !v.hint; else if (k === 'lost') v.lost = !v.lost; else if (k === 'spies') v.spies = Math.max(1, Math.min(3, v.spies + d));
+  tx({t: 'set', ...v});
+}
+
+function dock() {
+  const d = $('#dock');
+  if (!st) { d.innerHTML = ''; return; }
+  if (!$('#log')) d.innerHTML = `<div id="log"></div><div class="pillbar"><input id="ci" placeholder="Хабар…" maxlength="200" onkeydown="if(event.key==='Enter')sendChat()"><button class="ib" onclick="sendChat()">${ic('send')}</button></div><div class="pillbar nav" id="tools"></div>`;
+  const snd = ls('snd', '1') === '1';
+  $('#tools').innerHTML = `<button class="nv ${stream ? 'on' : ''}" onclick="toggleVoice()">${ic('mic')}<span>Микрофон</span></button>${stream ? `<button class="nv ${muted ? 'on' : ''}" onclick="mute()">${ic(muted ? 'spkx' : 'spk')}<span>${muted ? 'Үнсіз' : 'Дыбыс'}</span></button>` : ''}<button class="nv" onclick="setSnd()">${ic(snd ? 'bell' : 'bellx')}</button><button class="nv" onclick="setLang()">${ic('globe')}<span>${lang === 'en' ? 'KZ' : 'EN'}</span></button><button class="nv" onclick="setTheme()">${ic('contrast')}</button><i class="sep"></i>${['👍', '😂', '😮', '🤔', '🔥'].map(e => `<button class="nv" onclick="tx({t:'react',e:'${e}'})">${e}</button>`).join('')}`;
+  drawChat(); tr($('#dock'));
+}
+function drawChat() {
+  const l = $('#log'); if (!l) return;
+  l.innerHTML = chat.map(m => `<div><b>${esc(m.nick)}</b> ${esc(m.text)}</div>`).join(''); l.scrollTop = l.scrollHeight;
+}
+
+function dareV(g) {
+  const cur = g.cur, me = cur === myid; let h = sm(`${g.round}/${g.total}`) + `<div class="card tap"><div class="lb">Кезек</div><span class="ava lg">${av(pl(cur).ava)}</span><div class="mid">${nk2(cur)}</div></div>`;
+  if (g.over) return h + mid('Ойын аяқталды');
+  if (g.ph === 'pick') h += me ? `<div class="row2"><button class="main" style="flex:1" onclick="act('kind',{k:'truth'})">Шындық</button><button class="main" style="flex:1" onclick="act('kind',{k:'dare'})">Батылдық</button></div>` : sm(`${nk2(cur)} таңдап жатыр…`);
+  else h += `<div class="card tap"><div class="lb">${g.kind === 'truth' ? 'Шындық' : 'Батылдық'}</div><div class="mid">${esc(g.text)}</div></div>` + (me ? `<div class="row2"><button class="main" style="flex:1" onclick="act('done')">Орындадым</button><button style="flex:1" onclick="act('skip')">Өткізу</button></div>` : sm('Тапсырма орындалуда…'));
+  if (isHost()) h += `<button onclick="act('next')">Келесі ойыншы</button>`;
+  return h;
+}
+function mostV(g) {
+  let h = sm(`${g.round}/${g.total}`) + `<div class="card tap"><div class="mid">${esc(g.q)}</div></div>`;
+  if (g.over) return h + mid('Ойын аяқталды');
+  if (g.ph === 'vote') {
+    h += pickBtns(st.players.filter(p => p.on && p.id !== myid).map(p => p.id), g.voted) + sm(`Дауыс берді: ${g.nVoted}`);
+    if (isHost()) h += `<button onclick="act('force')">Нәтиже</button>`;
+  } else {
+    h += `<div class="card">${Object.keys(g.counts).sort((a, b) => g.counts[b] - g.counts[a]).map(id => `<div class="ln"><span>${nk2(id)}${g.win.includes(id) ? ' ★' : ''}</span><i></i><b class="mono">${g.counts[id]}</b></div>`).join('') || sm('Дауыс берілмеді')}</div>`;
+    if (isHost()) h += `<button class="main" onclick="act('next')">Келесі</button>`;
+  }
+  return h;
+}
+function gameV(v) {
+  const g = st.g; if (!g) return;
+  const ids = ['gi', 'cw', 'cn', 't0', 't1', 't2'], saved = ids.map(i => ($('#' + i) || {}).value), fid = $d.activeElement && $d.activeElement.id;
+  const body = {mafia: mafiaV, who: whoV, code: codeV, draw: drawV, truth: truthV, dare: dareV, most: mostV}[st.game](g);
+  const skip = st.game === 'truth' && g.ph === 'write' && !g.over && isHost() ? `<button onclick="act('next')">Өткізу</button>` : '';
+  v.innerHTML = `<div class="lb" style="text-align:center">${esc(MODES[st.game][lang === 'en' ? 3 : 0])}</div>
+  ${g.endAt ? `<div class="card tap" style="padding:12px"><div class="time" id="t" style="font-size:52px">--:--</div>${tdots()}</div>` : ''}${body}${skip}
+  ${isHost() ? `<button class="${g.over ? 'main' : ''}" onclick="tx({t:'next'})">${g.over ? 'Лоббиге оралу' : 'Ойынды тоқтату'}</button>` : ''}
+  <div class="card">${[...st.players].sort((a, b) => b.score - a.score).map(pRow).join('')}</div>`;
+  ids.forEach((i, k) => { const e = $('#' + i); if (e && saved[k]) e.value = saved[k]; });
+  const f = fid && $('#' + fid); if (f && ids.includes(fid)) f.focus();
+  if (st.game === 'draw') bindCanvas(g);
+}
 
 // ---------- іске қосу ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
